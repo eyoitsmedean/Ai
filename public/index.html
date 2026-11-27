@@ -1090,7 +1090,7 @@ textarea { font-family: var(--body); }
 .forty-open:hover, .forty-open:focus-visible { color: var(--crimson); }
 .wreath { display: flex; gap: 16px; margin: 2px 0 2px; }
 .wreath span { display: flex; flex-direction: column; align-items: center; gap: 5px; font-family: var(--ui); font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); }
-.wreath i { width: 12px; height: 16px; border-radius: 6px 6px 2px 2px; border: 1px solid var(--rule-2); background: transparent; }
+.wreath i { width: 12px; height: 16px; border-radius: 6px 6px 2px 2px; border: 1px solid var(--ink-4); background: transparent; }
 .wreath span.past i { background: color-mix(in srgb, var(--crimson) 55%, var(--paper)); border-color: var(--crimson); }
 .wreath span.lit i { background: var(--crimson); border-color: var(--crimson); box-shadow: 0 0 0 3px color-mix(in srgb, var(--crimson) 16%, transparent); }
 .wreath span.lit { color: var(--crimson); }
@@ -2431,7 +2431,7 @@ function paintAdvent(host, hit) {
 function sitAdvent(hit) {
   const e = hit.entry;
   sitPayload = {
-    kicker: e.kind === 'eve' ? 'Christmas Eve' : e.kind === 'sunday' ? 'Advent · Sunday' : 'Advent · Day ' + hit.day,
+    kicker: e.kind === 'eve' ? 'Christmas Eve' : 'Advent · ' + e.week,
     title: e.title,
     quote: e.passage,
     verse: e.verse,
