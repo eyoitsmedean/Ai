@@ -2398,7 +2398,7 @@ function watchToday() {
   if (typeof window.RLA_watchFor !== 'function') return null;
   return window.RLA_watchFor(ADVENT_PEEK ? new Date(ADVENT_PEEK + 'T12:00:00') : new Date());
 }
-// Watch: the Advent path takes the ribbon's place from Advent Sunday to Christmas morning.
+// Watch: the Advent path takes the ribbon's place from Advent Sunday to Christmas Day.
 function paintWatch(host, hit) {
   const e = hit.entry;
   const label = e.kind === 'christmas'
