@@ -2031,6 +2031,7 @@ let cmdIndex = 0;
 let cmdFiltered = [];
 let ritualsBound = false;
 let openFirstSit = false;
+let paintedDay = '';
 let currentSeason = { id: 'ordinary', name: 'Ordinary Time', runningHead: 'Ordinary Time', note: 'The long green season. Stay.' };
 
 function civilDate(y, m, d) { return new Date(y, m - 1, d); }
@@ -2216,6 +2217,7 @@ function chooseNeed(kind) {
 }
 
 function startApp() {
+  paintedDay = todayStr();
   applySettings();
   applySeason();
   markMorning();
@@ -2230,6 +2232,22 @@ function startApp() {
   checkMorningReminder();
   paintInstallState();
 }
+
+// A tab or installed app left open overnight wakes on yesterday's page, and on
+// Advent Sunday that hides Watch. When the date has turned, repaint what the
+// date decides: the season, the ribbon (Watch, Forty or Seven Days), the date
+// line and the last-sitting note.
+function turnDay() {
+  if (!paintedDay || document.hidden || paintedDay === todayStr()) return;
+  paintedDay = todayStr();
+  applySeason();
+  paintSeven();
+  updateDateUI();
+  paintEpigraph();
+}
+document.addEventListener('visibilitychange', turnDay);
+window.addEventListener('pageshow', turnDay);
+setInterval(turnDay, 60 * 1000);
 
 function switchTab(tab) {
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
