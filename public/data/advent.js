@@ -81,7 +81,7 @@
         practice: 'When tomorrow arrives early, tell it: not today.' },
       { kind: 'day', week: PEACE, title: 'Be Still', verse: 'Mark 4:39',
         passage: 'Peace, be still.',
-        reflection: 'Two words to a storm. He does not explain the weather. He speaks to it.',
+        reflection: 'Three words to a storm. He does not explain the weather. He speaks to it.',
         practice: 'Say this to one loud thing in the house, including yourself.' },
       { kind: 'day', week: PEACE, title: 'Life More Than Meat', verse: 'Matthew 6:25',
         passage: 'Therefore I say unto you, Take no thought for your life, what ye shall eat, or what ye shall drink; nor yet for your body, what ye shall put on. Is not the life more than meat, and the body than raiment?',
@@ -192,12 +192,14 @@
 
   function adventFor(date) {
     const d = date instanceof Date ? date : new Date(date);
+    // A preview link with a date that does not exist must not blank Today.
+    if (Number.isNaN(d.getTime())) return null;
     const year = d.getFullYear();
     const start = adventSunday(year);
     const eve = civil(year, 12, 24);
     const offset = daysBetween(start, d);
     const total = daysBetween(start, eve) + 1;
-    if (offset < 0 || offset >= total) return null;
+    if (!(offset >= 0 && offset < total)) return null;
     const path = pathForYear(year);
     return { offset, day: offset + 1, total, entry: path[offset], path };
   }

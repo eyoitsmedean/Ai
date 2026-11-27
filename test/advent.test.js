@@ -77,6 +77,14 @@ describe('Advent, the waiting path', () => {
   });
 });
 
+describe('Advent preview links', () => {
+  it('a date that does not exist is not Advent (and never throws)', () => {
+    for (const s of ['2026-13-45', '0000-00-00', 'not-a-date']) {
+      assert.equal(adventFor(new Date(s + 'T12:00:00')), null, s);
+    }
+  });
+});
+
 function sameDay(a, b) {
   return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
 }

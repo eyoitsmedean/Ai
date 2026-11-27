@@ -2158,7 +2158,10 @@ const LENT_PEEK = (() => {
 const ADVENT_PEEK = (() => {
   try {
     const v = new URLSearchParams(location.search).get('advent');
-    return v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null;
+    if (!v || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return null;
+    // A day that does not exist (2026-02-30) must not roll into another month.
+    const d = new Date(v + 'T12:00:00');
+    return !Number.isNaN(d.getTime()) && padDate(d) === v ? v : null;
   } catch (_) { return null; }
 })();
 
@@ -2190,6 +2193,25 @@ function setWatch() {
   const h = new Date().getHours();
   const watch = h < 6 ? 'night' : h < 11 ? 'dawn' : h < 17 ? 'day' : h < 21 ? 'vespers' : 'night';
   document.documentElement.dataset.watch = watch;
+}
+
+// A phone keeps the room open for days. When the reader comes back on a new
+// calendar day, turn the leaf: the season, the path, and the day's saying
+// follow the date, so First Sunday of Advent shows on First Sunday. Never
+// while they are writing, sitting, listening, or answering the crisis notice.
+let paintedDay = todayStr();
+function turnToNewDay() {
+  if (document.visibilityState === 'hidden') return;
+  if (todayStr() === paintedDay) return;
+  if (!ls('rla-onboarded')) return;
+  const busy = isChatBusy || anySheetOn()
+    || document.documentElement.classList.contains('hearing')
+    || document.getElementById('crisis-modal')?.classList.contains('on');
+  const tag = (document.activeElement && document.activeElement.tagName) || '';
+  if (busy || tag === 'INPUT' || tag === 'TEXTAREA') return;
+  paintedDay = todayStr();
+  setWatch();
+  startApp();
 }
 
 function showNeedStep() {
@@ -2399,7 +2421,7 @@ function paintAdvent(host, hit) {
   const weeks = ['Hope', 'Peace', 'Joy', 'Love'];
   const wi = weeks.indexOf(e.week);
   host.innerHTML = '<p class="forty-kicker">' + label + '</p>' +
-    '<div class="wreath" aria-label="Advent wreath">' + weeks.map((name, i) =>
+    '<div class="wreath" aria-hidden="true">' + weeks.map((name, i) =>
       '<span class="' + (i < wi ? 'past' : i === wi ? 'lit' : '') + '"><i></i>' + esc(name) + '</span>').join('') + '</div>' +
     '<div class="forty-marks" aria-hidden="true">' + path.map((p, i) =>
       '<i class="' + (p.kind !== 'day' ? 'sun ' : '') + (i < hit.offset ? 'past' : i === hit.offset ? 'now' : '') + '"></i>').join('') + '</div>' +
@@ -2645,15 +2667,15 @@ async function loadDailyContent() {
       : cur.daily;
     dailyData = pack;
     } catch (_) {
+      // No API and no curated pack: in Advent the leaf is on the page already.
       if (!applyAdventLeaf()) {
         document.getElementById('aff-skel').innerHTML = '<p class="lede">The morning page could not be fetched. Refresh when you have a connection.</p>';
-      } else {
-        paintVespers();
+        return;
       }
-      return;
+      dailyData.painted = true;
     }
   }
-  if (adventToday()) applyAdventLeaf();
+  if (adventToday()) { if (!dailyData.painted) applyAdventLeaf(); }
   else paintRotation();
   paintVespers();
   const catchEl = document.getElementById('folio-catch');
@@ -2948,7 +2970,7 @@ function sitPayloadFor(type) {
     return { kicker: 'Today', title: dailyData.affirmation.text, quote: dailyData.affirmation.quote, verse: dailyData.affirmation.verse, reflection: dailyData.word && dailyData.word.reflection };
   }
   if (type === 'word' && dailyData) {
-    return { kicker: dailyData.word.theme, title: dailyData.word.title, quote: dailyData.word.passage, verse: dailyData.word.verse, reflection: dailyData.word.reflection };
+    return { kicker: dailyData.advent ? 'Advent · ' + dailyData.word.theme : dailyData.word.theme, title: dailyData.word.title, quote: dailyData.word.passage, verse: dailyData.word.verse, reflection: dailyData.word.reflection };
   }
   if (type === 'enc' && currentEncData) {
     const p = currentEncData.passages?.[0];
@@ -3467,7 +3489,7 @@ function shareWithStyle(style) {
 }
 function sharePayload(type) {
   if (type === 'aff' && dailyData) return { kicker: 'Today', title: dailyData.affirmation.text, quote: dailyData.affirmation.quote, verse: dailyData.affirmation.verse };
-  if (type === 'word' && dailyData) return { kicker: dailyData.word.theme, title: dailyData.word.title, quote: dailyData.word.passage, verse: dailyData.word.verse };
+  if (type === 'word' && dailyData) return { kicker: dailyData.advent ? 'Advent · ' + dailyData.word.theme : dailyData.word.theme, title: dailyData.word.title, quote: dailyData.word.passage, verse: dailyData.word.verse };
   if (type === 'enc' && currentEncData) return { kicker: currentEncTheme, title: currentEncData.headline, quote: currentEncData.passages?.[0]?.quote || currentEncData.opening, verse: currentEncData.passages?.[0]?.verse || '' };
   if (type === 'lib' && currentSaying) return { kicker: currentSaying.book, title: currentSaying.citation, quote: currentSaying.text, verse: currentSaying.citation };
   return null;
@@ -3934,8 +3956,11 @@ function officeScript() {
     const saying = vespersSaying();
     parts.push(isNightOffice() ? 'Compline.' : 'Vespers.');
     parts.push(document.getElementById('vespers-prompt')?.textContent || vespersPrompt());
-    parts.push(saying.quote);
-    parts.push(saying.verse);
+    // In Advent the evening keeps its question; the one saying was already read.
+    if (!(dailyData && dailyData.advent)) {
+      parts.push(saying.quote);
+      parts.push(saying.verse);
+    }
   }
   return parts.filter(Boolean).join(' ');
 }
@@ -4102,7 +4127,13 @@ function renderCmdList(filter) {
   const list = document.getElementById('cmdk-list');
   if (!list) return;
   const q = String(filter || '').trim().toLowerCase();
-  cmdFiltered = COMMANDS.filter((item) => !q || item.label.toLowerCase().includes(q) || item.hint.toLowerCase().includes(q));
+  const inAdvent = typeof adventToday === 'function' && !!adventToday();
+  const inLent = typeof fortyToday === 'function' && !!fortyToday();
+  cmdFiltered = COMMANDS.filter((item) => {
+    if (item.label === 'Advent' && !inAdvent) return false;
+    if (item.label === 'Seven Days' && (inAdvent || inLent)) return false;
+    return !q || item.label.toLowerCase().includes(q) || item.hint.toLowerCase().includes(q);
+  });
   if (q.startsWith('ask ') || q.startsWith('how ') || q.length > 18) {
     cmdFiltered = [{
       label: 'Ask Advisor: “' + filter.trim() + '”',
@@ -4349,6 +4380,10 @@ function bindRituals() {
   window.addEventListener('online', setOfflineBanner);
   window.addEventListener('offline', setOfflineBanner);
   setOfflineBanner();
+  document.addEventListener('visibilitychange', turnToNewDay);
+  window.addEventListener('pageshow', turnToNewDay);
+  window.addEventListener('focus', turnToNewDay);
+  setInterval(turnToNewDay, 60 * 1000);
   if (window.speechSynthesis) window.speechSynthesis.getVoices();
   setInterval(checkMorningReminder, 5 * 60 * 1000);
   window.addEventListener('beforeinstallprompt', (e) => {
