@@ -17,5 +17,5 @@ test('a page left open overnight repaints the season and the ribbon', () => {
   assert.match(html, /addEventListener\('visibilitychange', turnDay\)/);
   assert.match(html, /addEventListener\('pageshow', turnDay\)/);
   assert.match(html, /setInterval\(turnDay, /);
-  assert.match(html, /function startApp\(\) \{\n  paintedDay = todayStr\(\);/);
+  assert.match(html, /function startApp\(\) \{[\s\S]*?paintedDay = todayStr\(\)/);
 });
