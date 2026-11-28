@@ -41,3 +41,11 @@ test('a page left open turns to the new day when the reader returns', () => {
   assert.match(html, /addEventListener\('visibilitychange', turnToNewDay\)/);
   assert.match(html, /addEventListener\('pageshow', turnToNewDay\)/);
 });
+
+test('the service worker parses and carries no merge scars', () => {
+  const sw = fs.readFileSync(path.join(__dirname, '..', 'public', 'sw.js'), 'utf8');
+  assert.doesNotMatch(sw, /^(<<<<<<<|=======|>>>>>>>)/m, 'conflict markers in sw.js');
+  assert.doesNotThrow(() => new Function(sw), 'sw.js does not parse');
+  assert.match(sw, /^const CACHE = 'rla-v\d+';$/m);
+  assert.doesNotMatch(html, /^(<<<<<<<|=======|>>>>>>>)/m, 'conflict markers in index.html');
+});
