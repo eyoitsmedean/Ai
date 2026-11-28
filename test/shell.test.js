@@ -33,3 +33,11 @@ test('the room never sells and never pretends', () => {
   assert.doesNotMatch(html, /\bPlus\b/, 'no "Plus" tier');
   assert.doesNotMatch(html, /\/week\b|weekly/i, 'never a weekly price');
 });
+
+test('a page left open turns to the new day when the reader returns', () => {
+  // The browser check is `npm run qa` ("a page left open overnight turns to
+  // Advent Sunday"); this keeps the wiring from being dropped in CI.
+  assert.match(html, /function turnToNewDay\(\)/);
+  assert.match(html, /addEventListener\('visibilitychange', turnToNewDay\)/);
+  assert.match(html, /addEventListener\('pageshow', turnToNewDay\)/);
+});
