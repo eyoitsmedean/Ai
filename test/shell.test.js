@@ -33,3 +33,19 @@ test('the room never sells and never pretends', () => {
   assert.doesNotMatch(html, /\bPlus\b/, 'no "Plus" tier');
   assert.doesNotMatch(html, /\/week\b|weekly/i, 'never a weekly price');
 });
+
+test('a page left open turns to the new day when the reader returns', () => {
+  // The browser check is `npm run qa` ("a page left open overnight turns to
+  // Advent Sunday"); this keeps the wiring from being dropped in CI.
+  assert.match(html, /function turnToNewDay\(\)/);
+  assert.match(html, /addEventListener\('visibilitychange', turnToNewDay\)/);
+  assert.match(html, /addEventListener\('pageshow', turnToNewDay\)/);
+});
+
+test('the service worker parses and carries no merge scars', () => {
+  const sw = fs.readFileSync(path.join(__dirname, '..', 'public', 'sw.js'), 'utf8');
+  assert.doesNotMatch(sw, /^(<<<<<<<|=======|>>>>>>>)/m, 'conflict markers in sw.js');
+  assert.doesNotThrow(() => new Function(sw), 'sw.js does not parse');
+  assert.match(sw, /^const CACHE = 'rla-v\d+';$/m);
+  assert.doesNotMatch(html, /^(<<<<<<<|=======|>>>>>>>)/m, 'conflict markers in index.html');
+});
