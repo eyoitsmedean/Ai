@@ -49,3 +49,15 @@ test('the service worker parses and carries no merge scars', () => {
   assert.match(sw, /^const CACHE = 'rla-v\d+';$/m);
   assert.doesNotMatch(html, /^(<<<<<<<|=======|>>>>>>>)/m, 'conflict markers in index.html');
 });
+
+test('a crisis line on every sheet that covers the screen, and onboarding keeps it', () => {
+  for (const id of ['sit-sheet', 'blessing-sheet', 'share-sheet']) {
+    const start = html.indexOf(`id="${id}"`);
+    assert.ok(start > 0, `${id} missing`);
+    const markup = html.slice(start, html.indexOf('</aside>', start));
+    assert.match(markup, /href="tel:988"/, `${id} has no 988`);
+    assert.match(markup, /findahelpline\.com/, `${id} has no helpline`);
+  }
+  const need = html.slice(html.indexOf('function showNeedStep'), html.indexOf('function chooseNeed'));
+  assert.doesNotMatch(need, /tp-trust/, 'the need step must not hide the crisis line');
+});
