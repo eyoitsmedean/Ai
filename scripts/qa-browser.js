@@ -117,12 +117,14 @@ async function main() {
     const today = await page.evaluate(() => ({
       season: document.documentElement.getAttribute('data-season'),
       seven: document.querySelectorAll('.seven-day').length,
+      path: !!document.querySelector('#week-ribbon .forty-open'),
       silk: !!document.querySelector('.silk'),
       askHim: document.body.innerText.includes('Ask Him'),
       sitting: document.documentElement.classList.contains('sitting'),
     }));
     assert(today.season, 'season lost after sit');
-    assert(today.seven === 7, 'expected 7 named days, got ' + today.seven);
+    // In Advent and Lent the season's path takes the ribbon's place.
+    assert(today.seven === 7 || today.path, 'expected 7 named days or the season\'s path, got ' + today.seven);
     assert(today.silk, 'silk ribbon missing');
     assert(!today.askHim, 'must not pretend the model is Jesus');
     assert(!today.sitting, 'chrome should return after sit');
